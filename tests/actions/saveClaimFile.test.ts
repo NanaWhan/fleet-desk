@@ -21,7 +21,7 @@ describe('saveClaimFileAction', () => {
         '555': {
           id: '555',
           title: 'Fleet Policy',
-          storageHtml: '<h2>Damage Excess</h2><p>Deposit covers up to GHS 1,000.</p>',
+          storageHtml: '<h2>Damage Excess</h2><p>Deposit covers up to USD 300.</p>',
         },
       },
     });

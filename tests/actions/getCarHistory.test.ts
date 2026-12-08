@@ -53,7 +53,7 @@ describe('getCarHistoryAction', () => {
             end: '2026-11-02T00:00:00Z',
             pickup: 'Accra',
             amount: 500,
-            currency: 'GHS',
+            currency: 'USD',
             paymentStatus: 'paid',
             depositHeld: 500,
             source: 'demo data',

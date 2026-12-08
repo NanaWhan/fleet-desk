@@ -3,7 +3,7 @@ import { policyClauses } from '../../src/domain/policy';
 
 const SAMPLE_HTML = `
   <h2>1. Vehicle Damage &amp; Excess</h2>
-  <p>Renters are responsible for bodywork scratch or dent repair up to the GHS 1,000 deposit.</p>
+  <p>Renters are responsible for bodywork scratch or dent repair up to the USD 300 deposit.</p>
   <h2>2. Late Return</h2>
   <p>A 30-minute grace period applies. Overdue returns incur an hourly fee.</p>
   <h2>3. Fuel Policy</h2>
@@ -19,7 +19,7 @@ describe('policyClauses', () => {
     const result = policyClauses(SAMPLE_HTML, 'damage');
     expect(result.clauses).toHaveLength(1);
     expect(result.clauses[0]?.heading).toBe('1. Vehicle Damage & Excess');
-    expect(result.clauses[0]?.text).toContain('GHS 1,000 deposit');
+    expect(result.clauses[0]?.text).toContain('USD 300 deposit');
     expect(result.clauses[0]?.text).not.toContain('<p>');
   });
 

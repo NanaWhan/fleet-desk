@@ -11,7 +11,7 @@ describe('createDemoConnector', () => {
       const booking = await connector.getBooking(ref);
       expect(booking).not.toBeNull();
       expect(booking?.source).toBe('demo data');
-      expect(booking?.currency).toBe('GHS');
+      expect(booking?.currency).toBe('USD');
       plates.add(booking!.plate);
     }
 

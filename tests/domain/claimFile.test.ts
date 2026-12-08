@@ -17,10 +17,10 @@ const BOOKING: Booking = {
   start: '2026-11-18T09:00:00Z',
   end: '2026-11-21T17:00:00Z',
   pickup: 'Kotoka International Airport, Terminal 3, Accra',
-  amount: 2400,
-  currency: 'GHS',
+  amount: 180,
+  currency: 'USD',
   paymentStatus: 'paid',
-  depositHeld: 1000,
+  depositHeld: 300,
   source: 'demo data',
 };
 
@@ -38,7 +38,7 @@ describe('buildClaimFile', () => {
         },
       ],
       policyPageTitle: 'Accra Fleet Rental Policy',
-      policyClauses: [{ heading: 'Damage', text: 'Excess is GHS 1,000.' }],
+      policyClauses: [{ heading: 'Damage', text: 'Excess is USD 300.' }],
       missingItems: [],
       draftReply: 'Hello Kwame, thank you for reaching out.',
     });
@@ -66,7 +66,7 @@ describe('buildClaimFile', () => {
         },
       ],
       policyPageTitle: 'Accra Fleet Rental Policy',
-      policyClauses: [{ heading: 'Damage', text: 'Excess is GHS 1,000.' }],
+      policyClauses: [{ heading: 'Damage', text: 'Excess is USD 300.' }],
       missingItems: ['Photos of return inspection'],
       draftReply: 'Hello Kwame, thank you for reaching out.',
     });
@@ -116,7 +116,7 @@ describe('buildClaimFile', () => {
       booking: BOOKING,
       history: hugeHistory,
       policyPageTitle: 'Accra Fleet Rental Policy',
-      policyClauses: [{ heading: 'Damage', text: 'Excess is GHS 1,000.' }],
+      policyClauses: [{ heading: 'Damage', text: 'Excess is USD 300.' }],
       missingItems: [],
       draftReply: 'Hello Kwame, we are reviewing your claim.',
     });
@@ -124,6 +124,6 @@ describe('buildClaimFile', () => {
     expect(text.length).toBeLessThanOrEqual(MAX_CLAIM_FILE_LENGTH);
     expect(text).toContain('older claim(s) omitted');
     expect(text).toContain('* Reference: BK-FF21 (demo data)');
-    expect(text).toContain('* Deposit held: GHS 1000 (demo data)');
+    expect(text).toContain('* Deposit held: USD 300 (demo data)');
   });
 });
