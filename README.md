@@ -15,6 +15,12 @@ It then saves a structured claim file as an internal (non-public) JSM comment, i
 
 Car rental operations staff who handle customer claims, damage reports, and billing disputes in Jira Service Management.
 
+## Requirements
+
+- Jira Service Management on Atlassian Cloud, with Confluence for the policy page.
+- **Rovo must be available on the site.** The claim file is built by the Fleet Desk Rovo agent. The issue panel works without Rovo, but **Ask Fleet Desk** cannot open the agent and shows a message instead.
+- A new trial site may not have Rovo agents yet (no **Ask Rovo** button in the top bar). If so, use a Forge developer site, which comes with Jira, Confluence, JSM and Rovo: `forge site provision`.
+
 ## Actions
 
 | Action key | Verb | Purpose |
@@ -34,7 +40,7 @@ When configured with the `RentUrRide` connector and a valid token, Fleet Desk ca
 
 ## Issue panel
 
-Every JSM request shows a **Fleet Desk** panel with the booking reference, vehicle, renter, rental period, amount, payment status, and deposit (tagged `demo data` when using the demo connector), plus an **Ask Fleet Desk** button that opens the Rovo agent with a prompt to build a claim file.
+Every JSM request shows a **Fleet Desk** panel with the booking reference, vehicle, renter, rental period, amount, payment status, and deposit (tagged `demo data` when using the demo connector), plus an **Ask Fleet Desk** button that opens the Rovo agent with a prompt to build a claim file. If Rovo is off or the agent cannot open on the site, the panel says so instead of doing nothing.
 
 ## How to run tests
 

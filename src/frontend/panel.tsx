@@ -11,6 +11,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke, rovo } from '@forge/bridge';
 import { formatPeriod } from '../domain/dates';
+import { openFleetDesk } from './askFleetDesk';
 import type { PanelResult } from '../resolvers/panel';
 
 const PanelApp = () => {
@@ -36,13 +37,11 @@ const PanelApp = () => {
     };
   }, []);
 
+  const [askError, setAskError] = useState<string | null>(null);
+
   const handleAskFleetDesk = () => {
-    void rovo.open({
-      type: 'forge',
-      agentKey: 'fleet-desk',
-      agentName: 'Fleet Desk',
-      prompt: 'Build a claim file for this request',
-    });
+    setAskError(null);
+    void openFleetDesk(rovo).then(setAskError);
   };
 
   if (loading) {
@@ -113,6 +112,11 @@ const PanelApp = () => {
       {data?.settingsNote && (
         <SectionMessage appearance="information">
           <Text>{data.settingsNote}</Text>
+        </SectionMessage>
+      )}
+      {askError && (
+        <SectionMessage appearance="warning">
+          <Text>{askError}</Text>
         </SectionMessage>
       )}
       <Inline>
