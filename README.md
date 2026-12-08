@@ -24,6 +24,14 @@ Car rental operations staff who handle customer claims, damage reports, and bill
 | `get-policy` | `GET` | Reads the configured Confluence policy page and returns up to 5 sections matching the `claimType`. |
 | `save-claim-file` | `CREATE` | Re-fetches booking facts, car history, and policy clauses directly from the ports, formats the claim file, and posts it as an internal JSM comment. |
 
+## Settings
+
+Jira admins can open **Apps > Fleet Desk** to choose the rental connector (`Demo data` or `RentUrRide (not set up yet)`) and set the Confluence policy page ID. Saving verifies that the page exists in Confluence before storing it in Forge app storage.
+
+## Issue panel
+
+Every JSM request shows a **Fleet Desk** panel with the booking reference, vehicle, renter, rental period, amount, payment status, and deposit (tagged `demo data` when using the demo connector), plus an **Ask Fleet Desk** button that opens the Rovo agent with a prompt to build a claim file.
+
 ## How to run tests
 
 ```bash

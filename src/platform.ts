@@ -54,6 +54,7 @@ export interface ConfluencePort {
 
 export interface SettingsPort {
   getRawSettings(): Promise<unknown>;
+  saveRawSettings(value: unknown): Promise<void>;
 }
 
 export interface RentalConnector {
@@ -230,6 +231,9 @@ export function createForgeSettingsPort(): SettingsPort {
   return {
     async getRawSettings(): Promise<unknown> {
       return kvs.get('settings');
+    },
+    async saveRawSettings(value: unknown): Promise<void> {
+      await kvs.set('settings', value);
     },
   };
 }

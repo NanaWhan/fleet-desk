@@ -1,3 +1,4 @@
+import Resolver from '@forge/resolver';
 import {
   createForgeConfluencePort,
   createForgeJiraPort,
@@ -8,6 +9,8 @@ import { getClaimContextAction, type GetClaimContextPayload } from './actions/ge
 import { getCarHistoryAction, type GetCarHistoryPayload } from './actions/getCarHistory';
 import { getPolicyAction, type GetPolicyPayload } from './actions/getPolicy';
 import { saveClaimFileAction, type SaveClaimFilePayload } from './actions/saveClaimFile';
+import { getSettings, saveSettings } from './resolvers/settings';
+import { getPanelContext } from './resolvers/panel';
 
 function createRealPorts(): ActionPorts {
   return {
@@ -32,3 +35,18 @@ export async function getPolicy(payload: GetPolicyPayload) {
 export async function saveClaimFile(payload: SaveClaimFilePayload) {
   return saveClaimFileAction(payload, createRealPorts());
 }
+
+const settingsRes = new Resolver();
+settingsRes.define('getSettings', async () => {
+  return getSettings(createRealPorts());
+});
+settingsRes.define('saveSettings', async (req) => {
+  return saveSettings(req.payload, createRealPorts());
+});
+export const settingsResolver = settingsRes.getDefinitions();
+
+const panelRes = new Resolver();
+panelRes.define('getPanelContext', async (req) => {
+  return getPanelContext(req.context, createRealPorts());
+});
+export const panelResolver = panelRes.getDefinitions();
