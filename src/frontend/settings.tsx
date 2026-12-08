@@ -19,7 +19,7 @@ import type { GetSettingsResult, SaveSettingsResult } from '../resolvers/setting
 
 const CONNECTOR_OPTIONS = [
   { name: 'connector', value: 'demo', label: 'Demo data' },
-  { name: 'connector', value: 'rentUrRide', label: 'RentUrRide (not set up yet)' },
+  { name: 'connector', value: 'rentUrRide', label: 'RentUrRide' },
 ];
 
 const SettingsApp = () => {
@@ -27,6 +27,8 @@ const SettingsApp = () => {
   const [saving, setSaving] = useState(false);
   const [connector, setConnector] = useState<string>('demo');
   const [policyPageId, setPolicyPageId] = useState<string>('');
+  const [token, setToken] = useState<string>('');
+  const [hasToken, setHasToken] = useState<boolean>(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -38,6 +40,7 @@ const SettingsApp = () => {
         const res = raw as GetSettingsResult;
         setConnector(res.settings.connector);
         setPolicyPageId(res.settings.policyPageId ?? '');
+        setHasToken(Boolean(res.hasToken));
       })
       .catch(() => {
         if (!active) return;
@@ -59,10 +62,13 @@ const SettingsApp = () => {
       const res = (await invoke('saveSettings', {
         connector,
         policyPageId,
+        token,
       })) as SaveSettingsResult;
       if (res.ok) {
         setConnector(res.settings.connector);
         setPolicyPageId(res.settings.policyPageId ?? '');
+        setHasToken(Boolean(res.hasToken));
+        setToken('');
         const msg = res.pageTitle
           ? `Settings saved. Policy page: ${res.pageTitle}`
           : 'Settings saved.';
@@ -105,6 +111,21 @@ const SettingsApp = () => {
                 value={connector}
                 onChange={(e) => setConnector(e.target.value)}
               />
+            </Stack>
+            <Stack space="space.050">
+              <Label labelFor="token">RentUrRide token</Label>
+              <Textfield
+                id="token"
+                name="token"
+                type="password"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                placeholder="Enter token"
+              />
+              <HelperMessage>
+                Stored as a Forge secret. Leave blank to keep the saved token.
+              </HelperMessage>
+              {hasToken && <Text>A token is saved.</Text>}
             </Stack>
             <Stack space="space.050">
               <Label labelFor="policyPageId">Confluence policy page ID</Label>

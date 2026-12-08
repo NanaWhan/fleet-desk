@@ -175,4 +175,53 @@ describe('panel resolver', () => {
     expect(result.ok).toBe(true);
     expect(result.reference).toBe('BK-FF21');
   });
+
+  it('returns RentUrRide booking with null fields and never leaks sentinel token', async () => {
+    const sentinel = 'SENTINELPANEL999';
+    const { ports } = createFakePorts({
+      rawSettings: { connector: 'rentUrRide', policyPageId: '12345' },
+      token: sentinel,
+      http: {
+        async getJson() {
+          return {
+            status: 200,
+            body: {
+              reference: 'BK-79B1',
+              status: 'confirmed',
+              plate: null,
+              car: null,
+              renterName: 'Nana Wan',
+              start: '2026-12-09T00:00:00Z',
+              end: '2026-12-12T00:00:00Z',
+              pickup: null,
+              amount: null,
+              currency: 'GHS',
+              paymentStatus: 'paid',
+              depositHeld: null,
+            },
+          };
+        },
+      },
+      issues: {
+        'CLM-300': {
+          key: 'CLM-300',
+          summary: 'Claim for BK-79B1',
+          description: '',
+        },
+      },
+    });
+
+    const result = await getPanelContext(
+      { extension: { issue: { key: 'CLM-300' } } },
+      ports,
+    );
+    expect(result.ok).toBe(true);
+    expect(result.booking?.source).toBe('RentUrRide');
+    expect(result.booking?.plate).toBeNull();
+    expect(result.booking?.car).toBeNull();
+    expect(result.booking?.pickup).toBeNull();
+    expect(result.booking?.amount).toBeNull();
+    expect(result.booking?.depositHeld).toBeNull();
+    expect(JSON.stringify(result)).not.toContain(sentinel);
+  });
 });

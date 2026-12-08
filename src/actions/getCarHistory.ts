@@ -1,4 +1,4 @@
-import type { ActionPorts, Booking, JiraSearchHit } from '../platform';
+import { RentalConnectorError, type ActionPorts, type Booking, type JiraSearchHit } from '../platform';
 import { loadSettings } from '../settings';
 import { resolveConnector } from '../connector/index';
 import { normalizeReference } from '../domain/reference';
@@ -43,7 +43,7 @@ export async function getCarHistoryAction(
   }
 
   const settings = await loadSettings(ports.settings);
-  const connectorResult = resolveConnector(settings, ports.connectorOverride);
+  const connectorResult = await resolveConnector(settings, ports, ports.connectorOverride);
   if (!connectorResult.ok) {
     return connectorResult;
   }
@@ -51,7 +51,10 @@ export async function getCarHistoryAction(
   let booking: Booking | null;
   try {
     booking = await connectorResult.connector.getBooking(reference);
-  } catch {
+  } catch (err) {
+    if (err instanceof RentalConnectorError) {
+      return { ok: false, error: err.message };
+    }
     return {
       ok: false,
       error: `The rental system could not be reached when looking up booking ${reference}.`,
@@ -62,6 +65,13 @@ export async function getCarHistoryAction(
     return {
       ok: false,
       error: `Booking ${reference} was not found in the rental system.`,
+    };
+  }
+
+  if (!booking.plate) {
+    return {
+      ok: false,
+      error: `Booking ${reference} has no car linked, so car history cannot be searched.`,
     };
   }
 

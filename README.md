@@ -26,7 +26,11 @@ Car rental operations staff who handle customer claims, damage reports, and bill
 
 ## Settings
 
-Jira admins can open **Apps > Fleet Desk** to choose the rental connector (`Demo data` or `RentUrRide (not set up yet)`) and set the Confluence policy page ID. Saving verifies that the page exists in Confluence before storing it in Forge app storage.
+Jira admins can open **Apps > Fleet Desk** to choose the rental connector (`Demo data` or `RentUrRide`, with `Demo data` as the default), enter the RentUrRide token, and set the Confluence policy page ID. The RentUrRide token is stored as a Forge secret (`kvs.setSecret`) and is never returned to the frontend. Saving a policy page ID verifies that the page exists in Confluence before storing settings in Forge app storage.
+
+## RentUrRide connector
+
+When configured with the `RentUrRide` connector and a valid token, Fleet Desk calls `GET https://renturride-backend.fly.dev/api/fleetdesk/bookings/{reference}` with the `X-FleetDesk-Token` header. It returns booking reference, status, vehicle details (plate, make, model, year), renter name, rental period, pickup location, amount, currency, payment status, and deposit held. Renter contact details (phone number, email, address) are never fetched.
 
 ## Issue panel
 

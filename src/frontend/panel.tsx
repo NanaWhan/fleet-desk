@@ -68,7 +68,12 @@ const PanelApp = () => {
           </Inline>
           <Inline space="space.100" alignBlock="center">
             <Text>
-              <Strong>Car:</Strong> {booking.car.year} {booking.car.make} {booking.car.model} ({booking.plate})
+              <Strong>Car:</Strong>{' '}
+              {booking.car
+                ? `${booking.car.year} ${booking.car.make} ${booking.car.model} (${booking.plate ?? 'not recorded'})`
+                : booking.plate
+                  ? `not recorded (${booking.plate})`
+                  : 'not recorded'}
             </Text>
             {isDemo && <Tag text="demo data" />}
           </Inline>
@@ -86,13 +91,19 @@ const PanelApp = () => {
           </Inline>
           <Inline space="space.100" alignBlock="center">
             <Text>
-              <Strong>Amount:</Strong> {booking.amount} {booking.currency} ({booking.paymentStatus})
+              <Strong>Amount:</Strong>{' '}
+              {booking.amount !== null
+                ? `${booking.amount} ${booking.currency} (${booking.paymentStatus})`
+                : 'not recorded'}
             </Text>
             {isDemo && <Tag text="demo data" />}
           </Inline>
           <Inline space="space.100" alignBlock="center">
             <Text>
-              <Strong>Deposit:</Strong> {booking.depositHeld} {booking.currency}
+              <Strong>Deposit:</Strong>{' '}
+              {booking.depositHeld !== null
+                ? `${booking.depositHeld} ${booking.currency}`
+                : 'none recorded'}
             </Text>
             {isDemo && <Tag text="demo data" />}
           </Inline>

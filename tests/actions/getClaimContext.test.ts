@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RentalConnectorError } from '../../src/platform';
 import { getClaimContextAction } from '../../src/actions/getClaimContext';
 import { createFakePorts } from './fakes';
 
@@ -142,7 +143,7 @@ describe('getClaimContextAction', () => {
     }
   });
 
-  it('returns error when connector is rentUrRide', async () => {
+  it('returns setup error when connector is rentUrRide without a token', async () => {
     const { ports } = createFakePorts({
       issues: {
         'CLM-16': { key: 'CLM-16', summary: 'BK-FF21', description: '' },
@@ -156,7 +157,31 @@ describe('getClaimContextAction', () => {
     );
     expect(result).toEqual({
       ok: false,
-      error: 'The RentUrRide connector is not set up yet.',
+      error: 'Add the RentUrRide token in Apps > Fleet Desk before using the RentUrRide connector.',
+    });
+  });
+
+  it('surfaces RentalConnectorError message directly', async () => {
+    const { ports } = createFakePorts({
+      issues: {
+        'CLM-18': { key: 'CLM-18', summary: 'BK-79B1', description: '' },
+      },
+      connectorOverride: {
+        async getBooking() {
+          throw new RentalConnectorError(
+            'The rental system rejected the Fleet Desk token. Check it in Apps > Fleet Desk.',
+          );
+        },
+      },
+    });
+
+    const result = await getClaimContextAction(
+      { context: { jira: { issueKey: 'CLM-18' } } },
+      ports,
+    );
+    expect(result).toEqual({
+      ok: false,
+      error: 'The rental system rejected the Fleet Desk token. Check it in Apps > Fleet Desk.',
     });
   });
 

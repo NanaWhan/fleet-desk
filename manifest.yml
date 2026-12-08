@@ -140,6 +140,10 @@ permissions:
     - write:servicedesk-request
     - read:page:confluence
     - storage:app
+  external:
+    fetch:
+      backend:
+        - address: renturride-backend.fly.dev
 app:
   rovo:
     tag: fleetdsk

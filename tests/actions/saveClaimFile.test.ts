@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HttpStatusError } from '../../src/platform';
+import { HttpStatusError, RentalConnectorError } from '../../src/platform';
 import { MAX_DRAFT_REPLY_LENGTH, saveClaimFileAction } from '../../src/actions/saveClaimFile';
 import { createFakePorts } from './fakes';
 
@@ -100,5 +100,62 @@ describe('saveClaimFileAction', () => {
         expect(result.error).toContain(String(status));
       }
     }
+  });
+
+  it('surfaces RentalConnectorError in missing items and never leaks sentinel token in claim file', async () => {
+    const sentinel = 'SENTINELTOKEN554433';
+    const { ports, postedComments } = createFakePorts({
+      rawSettings: { connector: 'rentUrRide' },
+      token: sentinel,
+      http: {
+        async getJson() {
+          return { status: 401, body: { message: 'Unauthorized' } };
+        },
+      },
+      issues: {
+        'CLM-53': { key: 'CLM-53', summary: 'BK-79B1', description: '' },
+      },
+    });
+
+    const result = await saveClaimFileAction(
+      {
+        context: { jira: { issueKey: 'CLM-53' } },
+        claimType: 'damage',
+        draftReply: 'Hello, we are reviewing your claim.',
+      },
+      ports,
+    );
+
+    expect(result.ok).toBe(true);
+    expect(postedComments).toHaveLength(1);
+    expect(postedComments[0]!.body).toContain(
+      'The rental system rejected the Fleet Desk token. Check it in Apps > Fleet Desk.',
+    );
+    expect(postedComments[0]!.body).not.toContain(sentinel);
+  });
+
+  it('surfaces RentalConnectorError when connectorOverride throws it', async () => {
+    const { ports, postedComments } = createFakePorts({
+      issues: {
+        'CLM-54': { key: 'CLM-54', summary: 'BK-79B1', description: '' },
+      },
+      connectorOverride: {
+        async getBooking() {
+          throw new RentalConnectorError('More than one booking matches BK-79B1');
+        },
+      },
+    });
+
+    const result = await saveClaimFileAction(
+      {
+        context: { jira: { issueKey: 'CLM-54' } },
+        claimType: 'damage',
+        draftReply: 'Hello, we are reviewing your claim.',
+      },
+      ports,
+    );
+
+    expect(result.ok).toBe(true);
+    expect(postedComments[0]!.body).toContain('More than one booking matches BK-79B1');
   });
 });

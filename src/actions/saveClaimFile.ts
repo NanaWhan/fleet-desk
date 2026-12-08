@@ -1,4 +1,10 @@
-import type { ActionPorts, Booking, JiraIssue, JiraSearchHit } from '../platform';
+import {
+  RentalConnectorError,
+  type ActionPorts,
+  type Booking,
+  type JiraIssue,
+  type JiraSearchHit,
+} from '../platform';
 import { loadSettings } from '../settings';
 import { resolveConnector } from '../connector/index';
 import { extractReference, normalizeReference } from '../domain/reference';
@@ -98,7 +104,7 @@ export async function saveClaimFileAction(
   let history: JiraSearchHit[] = [];
 
   if (reference) {
-    const connectorResult = resolveConnector(settings, ports.connectorOverride);
+    const connectorResult = await resolveConnector(settings, ports, ports.connectorOverride);
     if (!connectorResult.ok) {
       missingItems.push(connectorResult.error);
     } else {
@@ -107,23 +113,31 @@ export async function saveClaimFileAction(
         if (!booking) {
           missingItems.push(`Booking ${reference} was not found in the rental system.`);
         }
-      } catch {
-        missingItems.push(`The rental system could not be reached for booking ${reference}.`);
+      } catch (err) {
+        if (err instanceof RentalConnectorError) {
+          missingItems.push(err.message);
+        } else {
+          missingItems.push(`The rental system could not be reached for booking ${reference}.`);
+        }
       }
     }
   }
 
   if (booking) {
-    try {
-      const hits = await ports.jira.searchIssues(
-        historyJql(booking.plate, keyResult.issueKey),
-        MAX_HISTORY_RESULTS,
-      );
-      history = hits
-        .filter((item) => item.key !== keyResult.issueKey)
-        .slice(0, MAX_HISTORY_RESULTS);
-    } catch {
-      missingItems.push(`Past claims for plate ${booking.plate} could not be fetched from Jira.`);
+    if (!booking.plate) {
+      missingItems.push(`Booking ${booking.reference} has no car linked, so car history cannot be searched.`);
+    } else {
+      try {
+        const hits = await ports.jira.searchIssues(
+          historyJql(booking.plate, keyResult.issueKey),
+          MAX_HISTORY_RESULTS,
+        );
+        history = hits
+          .filter((item) => item.key !== keyResult.issueKey)
+          .slice(0, MAX_HISTORY_RESULTS);
+      } catch {
+        missingItems.push(`Past claims for plate ${booking.plate} could not be fetched from Jira.`);
+      }
     }
   }
 

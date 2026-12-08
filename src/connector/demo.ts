@@ -103,7 +103,7 @@ export function createDemoConnector(): RentalConnector {
   return {
     async getBooking(reference: string): Promise<Booking | null> {
       const found = BOOKING_MAP.get(reference.trim().toUpperCase());
-      return found ? { ...found, car: { ...found.car } } : null;
+      return found ? { ...found, car: found.car ? { ...found.car } : null } : null;
     },
   };
 }
