@@ -1,14 +1,26 @@
 import { z } from 'zod';
 import type { SettingsPort } from './platform';
 
+const policyPageIdSchema = z
+  .string()
+  .transform((val) => val.trim())
+  .refine((val) => val.length === 0 || /^\d+$/.test(val), {
+    message: 'policyPageId must contain digits only.',
+  })
+  .refine((val) => val.length <= 20, {
+    message: 'policyPageId must be at most 20 digits.',
+  })
+  .transform((val) => (val.length === 0 ? undefined : val))
+  .optional();
+
 export const SettingsSchema = z.object({
   connector: z.enum(['demo', 'rentUrRide']),
-  policyPageId: z.string().trim().min(1).optional(),
+  policyPageId: policyPageIdSchema,
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;
 
-const DEFAULT_SETTINGS: Settings = { connector: 'demo' };
+export const DEFAULT_SETTINGS: Settings = { connector: 'demo' };
 
 export async function loadSettings(port: SettingsPort): Promise<Settings> {
   try {

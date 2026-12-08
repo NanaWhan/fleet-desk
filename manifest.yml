@@ -101,12 +101,37 @@ modules:
       handler: index.getPolicy
     - key: save-claim-file-fn
       handler: index.saveClaimFile
+    - key: settings-resolver
+      handler: index.settingsResolver
+    - key: panel-resolver
+      handler: index.panelResolver
+  jira:adminPage:
+    - key: fleet-desk-settings
+      title: Fleet Desk
+      resource: settings
+      render: native
+      resolver:
+        function: settings-resolver
+  jira:issuePanel:
+    - key: fleet-desk-panel
+      title: Fleet Desk
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: panel
+      render: native
+      resolver:
+        function: panel-resolver
+resources:
+  - key: settings
+    path: src/frontend/settings.tsx
+  - key: panel
+    path: src/frontend/panel.tsx
 permissions:
   scopes:
     - read:jira-work
     - read:servicedesk-request
     - write:servicedesk-request
     - read:page:confluence
+    - storage:app
 app:
   runtime:
     name: nodejs24.x
