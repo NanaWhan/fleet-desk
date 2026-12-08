@@ -156,9 +156,12 @@ describe('settings resolver', () => {
     it('rejects non-digit policyPageId and saves nothing', async () => {
       const { ports, savedSettings } = createFakePorts();
       const result = await saveSettings({ connector: 'demo', policyPageId: '123abc' }, ports);
-      expect(result.ok).toBe(false);
+      expect(result).toEqual({
+        ok: false,
+        error: 'Policy page ID must contain digits only.',
+      });
       if (!result.ok) {
-        expect(result.error).toContain('policyPageId');
+        expect(result.error).not.toContain('policyPageId');
       }
       expect(savedSettings).toHaveLength(0);
     });
@@ -169,9 +172,12 @@ describe('settings resolver', () => {
         { connector: 'demo', policyPageId: '123456789012345678901' },
         ports,
       );
-      expect(result.ok).toBe(false);
+      expect(result).toEqual({
+        ok: false,
+        error: 'Policy page ID must be at most 20 digits.',
+      });
       if (!result.ok) {
-        expect(result.error).toContain('policyPageId');
+        expect(result.error).not.toContain('policyPageId');
       }
       expect(savedSettings).toHaveLength(0);
     });
@@ -221,9 +227,13 @@ describe('settings resolver', () => {
     it('rejects connector value not in the enum and saves nothing', async () => {
       const { ports, savedSettings } = createFakePorts();
       const result = await saveSettings({ connector: 'other' }, ports);
-      expect(result.ok).toBe(false);
+      expect(result).toEqual({
+        ok: false,
+        error: 'Rental connector must be Demo data or RentUrRide.',
+      });
       if (!result.ok) {
-        expect(result.error).toContain('connector');
+        expect(result.error).not.toContain('Invalid connector');
+        expect(result.error).not.toContain('policyPageId');
       }
       expect(savedSettings).toHaveLength(0);
     });

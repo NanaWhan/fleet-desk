@@ -40,7 +40,7 @@ describe('getCarHistoryAction', () => {
     }
   });
 
-  it('escapes quotes in the plate when building JQL', async () => {
+  it('cleans quotes from the plate when building JQL', async () => {
     const { ports, searchedJqls } = createFakePorts({
       connectorOverride: {
         async getBooking(reference) {
@@ -69,7 +69,42 @@ describe('getCarHistoryAction', () => {
     );
 
     expect(result.ok).toBe(true);
-    expect(searchedJqls[0]).toContain('text ~ "\\"GR \\"4821\\"-24\\""');
+    expect(searchedJqls[0]).toContain('text ~ "\\"GR 4821-24\\""');
+  });
+
+  it('returns error and does not call Jira search when plate is unsearchable', async () => {
+    const { ports, searchedJqls } = createFakePorts({
+      connectorOverride: {
+        async getBooking(reference) {
+          return {
+            reference,
+            status: 'completed',
+            plate: '"""',
+            car: { make: 'Toyota', model: 'Corolla', year: 2022 },
+            renterName: 'Test Renter',
+            start: '2026-11-01T00:00:00Z',
+            end: '2026-11-02T00:00:00Z',
+            pickup: 'Accra',
+            amount: 500,
+            currency: 'USD',
+            paymentStatus: 'paid',
+            depositHeld: 500,
+            source: 'demo data',
+          };
+        },
+      },
+    });
+
+    const result = await getCarHistoryAction(
+      { context: { jira: { issueKey: 'CLM-26' } }, reference: 'BK-FF21' },
+      ports,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'Booking BK-FF21 has a plate Fleet Desk cannot search for.',
+    });
+    expect(searchedJqls).toHaveLength(0);
   });
 
   it('returns error when reference is missing or malformed', async () => {

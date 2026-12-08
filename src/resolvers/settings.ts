@@ -55,11 +55,9 @@ export async function saveSettings(
   const parsed = SettingsSchema.safeParse(input);
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0];
-    const field = firstIssue?.path.length ? firstIssue.path.join('.') : 'settings';
-    const message = firstIssue?.message ?? 'Invalid settings input.';
     return {
       ok: false,
-      error: message.includes(field) ? message : `Invalid ${field}: ${message}`,
+      error: firstIssue?.message ?? 'Invalid settings input.',
     };
   }
 

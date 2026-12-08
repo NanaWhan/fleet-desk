@@ -47,10 +47,40 @@ describe('buildClaimFile', () => {
     expect(text).toContain('h3. Booking facts');
     expect(text).toContain('* Reference: BK-FF21 (demo data)');
     expect(text).toContain('* Plate: GR 4821-24 (demo data)');
-    expect(text).toContain('* CLM-88 | 2026-10-12T10:00:00Z | Rear bumper scuff [Done]');
+    expect(text).toContain(
+      '* Rental period: 18 Nov 2026, 09:00 UTC to 21 Nov 2026, 17:00 UTC (demo data)',
+    );
+    expect(text).toContain('* CLM-88 | 12 Oct 2026, 10:00 UTC | Rear bumper scuff [Done]');
     expect(text).toContain('Source page: Accra Fleet Rental Policy');
+    expect(text).toContain('* Damage:\n** Excess is USD 300.');
     expect(text).toContain('h3. Draft reply (edit before sending)');
     expect(text).toContain('Hello Kwame, thank you for reaching out.');
+  });
+
+  it('splits multi-paragraph policy clauses into nested bullets and escapes wiki line starts', () => {
+    const text = buildClaimFile({
+      issue: ISSUE,
+      booking: BOOKING,
+      history: [],
+      policyPageTitle: 'Accra Fleet Rental Policy',
+      policyClauses: [
+        {
+          heading: 'Damage',
+          text: 'First paragraph.\n\n* bullet line\nh1. heading line\n',
+        },
+      ],
+      missingItems: [],
+      draftReply: 'Hello Kwame.',
+    });
+
+    const policySection = text.split('h3. Policy clauses\n')[1]!.split('\n\nh3. Missing items')[0]!;
+    const clauseLines = policySection.split('\n').slice(1);
+    expect(clauseLines).toEqual([
+      '* Damage:',
+      '** First paragraph.',
+      '** \\* bullet line',
+      '** \\h1. heading line',
+    ]);
   });
 
   it('uses Jira wiki markup with no line starting with # or - ', () => {

@@ -44,7 +44,7 @@ describe('saveClaimFileAction', () => {
     const body = postedComments[0]!.body;
     expect(body).toContain('h3. Booking facts');
     expect(body).toContain('* Plate: GR 4821-24 (demo data)');
-    expect(body).toContain('* CLM-12 | 2026-10-01T08:00:00Z | Prior scratch [Done]');
+    expect(body).toContain('* CLM-12 | 1 Oct 2026, 08:00 UTC | Prior scratch [Done]');
     expect(body).toContain('Source page: Fleet Policy');
     expect(body).toContain('h3. Draft reply (edit before sending)');
     expect(body).toContain('Hello Kwame, we have received your message and are reviewing the photos.');
@@ -157,5 +157,72 @@ describe('saveClaimFileAction', () => {
 
     expect(result.ok).toBe(true);
     expect(postedComments[0]!.body).toContain('More than one booking matches BK-79B1');
+  });
+
+  it('adds missing items for null deposit on damage/charge-dispute and non-paid paymentStatus', async () => {
+    const makeBooking = (overrides: Partial<{
+      depositHeld: number | null;
+      paymentStatus: string;
+      plate: string | null;
+    }>) => ({
+      reference: 'BK-79B1',
+      status: 'confirmed',
+      plate: 'GR 4821-24',
+      car: { make: 'Toyota', model: 'Corolla', year: 2022 },
+      renterName: 'Nana Wan',
+      start: '2026-12-09T00:00:00Z',
+      end: '2026-12-12T00:00:00Z',
+      pickup: 'Accra',
+      amount: 2700,
+      currency: 'GHS',
+      paymentStatus: 'paid',
+      depositHeld: null,
+      source: 'RentUrRide' as const,
+      ...overrides,
+    });
+
+    const runCase = async (
+      claimType: string,
+      overrides: Partial<{ depositHeld: number | null; paymentStatus: string; plate: string | null }>,
+    ) => {
+      const { ports, postedComments, searchedJqls } = createFakePorts({
+        issues: {
+          'CLM-55': { key: 'CLM-55', summary: 'BK-79B1', description: '' },
+        },
+        connectorOverride: {
+          async getBooking() {
+            return makeBooking(overrides);
+          },
+        },
+      });
+      await saveClaimFileAction(
+        {
+          context: { jira: { issueKey: 'CLM-55' } },
+          claimType,
+          draftReply: 'Hello Nana, we are reviewing your claim.',
+        },
+        ports,
+      );
+      return { body: postedComments[0]!.body, searchedJqls };
+    };
+
+    const damageNull = await runCase('damage', { depositHeld: null, paymentStatus: 'paid' });
+    expect(damageNull.body).toContain(
+      'No deposit is recorded for booking BK-79B1 in the rental system.',
+    );
+    expect(damageNull.body).not.toContain('payment status is');
+
+    const damageWithDeposit = await runCase('damage', { depositHeld: 300, paymentStatus: 'paid' });
+    expect(damageWithDeposit.body).not.toContain('No deposit is recorded');
+
+    const fuelNull = await runCase('fuel', { depositHeld: null, paymentStatus: 'paid' });
+    expect(fuelNull.body).not.toContain('No deposit is recorded');
+
+    const pendingPayment = await runCase('fuel', { depositHeld: 300, paymentStatus: 'pending' });
+    expect(pendingPayment.body).toContain('Booking BK-79B1 payment status is pending, not paid.');
+
+    const badPlate = await runCase('damage', { depositHeld: 300, paymentStatus: 'paid', plate: '"""' });
+    expect(badPlate.body).toContain('Booking BK-79B1 has a plate Fleet Desk cannot search for.');
+    expect(badPlate.searchedJqls).toHaveLength(0);
   });
 });

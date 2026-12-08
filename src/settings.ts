@@ -5,16 +5,18 @@ const policyPageIdSchema = z
   .string()
   .transform((val) => val.trim())
   .refine((val) => val.length === 0 || /^\d+$/.test(val), {
-    message: 'policyPageId must contain digits only.',
+    message: 'Policy page ID must contain digits only.',
   })
   .refine((val) => val.length <= 20, {
-    message: 'policyPageId must be at most 20 digits.',
+    message: 'Policy page ID must be at most 20 digits.',
   })
   .transform((val) => (val.length === 0 ? undefined : val))
   .optional();
 
 export const SettingsSchema = z.object({
-  connector: z.enum(['demo', 'rentUrRide']),
+  connector: z.enum(['demo', 'rentUrRide'], {
+    errorMap: () => ({ message: 'Rental connector must be Demo data or RentUrRide.' }),
+  }),
   policyPageId: policyPageIdSchema,
 });
 

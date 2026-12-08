@@ -10,6 +10,7 @@ import ForgeReconciler, {
   Text,
 } from '@forge/react';
 import { invoke, rovo } from '@forge/bridge';
+import { formatPeriod } from '../domain/dates';
 import type { PanelResult } from '../resolvers/panel';
 
 const PanelApp = () => {
@@ -85,7 +86,7 @@ const PanelApp = () => {
           </Inline>
           <Inline space="space.100" alignBlock="center">
             <Text>
-              <Strong>Rental period:</Strong> {booking.start} to {booking.end}
+              <Strong>Rental period:</Strong> {formatPeriod(booking.start, booking.end)}
             </Text>
             {isDemo && <Tag text="demo data" />}
           </Inline>

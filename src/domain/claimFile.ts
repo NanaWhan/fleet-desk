@@ -1,4 +1,5 @@
 import type { Booking, JiraIssue, JiraSearchHit } from '../platform';
+import { formatDate, formatPeriod } from './dates';
 import type { PolicyClause } from './policy';
 
 export const MAX_CLAIM_FILE_LENGTH = 30_000;
@@ -41,7 +42,7 @@ function formatBookingLines(booking: Booking | null): string[] {
     `* Vehicle: ${vehicle} ${src}`,
     `* Plate: ${plate} ${src}`,
     `* Renter: ${booking.renterName} ${src}`,
-    `* Rental period: ${booking.start} to ${booking.end} ${src}`,
+    `* Rental period: ${formatPeriod(booking.start, booking.end)} ${src}`,
     `* Pickup: ${pickup} ${src}`,
     `* Amount: ${amount}`,
     `* Deposit held: ${deposit}`,
@@ -52,7 +53,9 @@ function formatHistoryLines(history: JiraSearchHit[], truncatedCount: number): s
   if (history.length === 0 && truncatedCount === 0) {
     return ['None found.'];
   }
-  const lines = history.map((item) => `* ${item.key} | ${item.created} | ${item.summary} [${item.status}]`);
+  const lines = history.map(
+    (item) => `* ${item.key} | ${formatDate(item.created)} | ${item.summary} [${item.status}]`,
+  );
   if (truncatedCount > 0) {
     lines.push(`... (${truncatedCount} older claim(s) omitted to stay within size limit)`);
   }
@@ -66,7 +69,14 @@ function formatPolicyLines(clauses: PolicyClause[], pageTitle?: string): string[
   const header = pageTitle ? `Source page: ${pageTitle}` : 'Source page: Operator policy';
   const lines = [header];
   for (const clause of clauses) {
-    lines.push(`* ${clause.heading}: ${clause.text}`);
+    lines.push(`* ${clause.heading}:`);
+    const paragraphs = clause.text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    for (const paragraph of paragraphs) {
+      lines.push(`** ${escapeWikiLineStart(paragraph)}`);
+    }
   }
   return lines;
 }

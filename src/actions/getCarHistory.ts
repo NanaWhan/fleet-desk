@@ -2,7 +2,7 @@ import { RentalConnectorError, type ActionPorts, type Booking, type JiraSearchHi
 import { loadSettings } from '../settings';
 import { resolveConnector } from '../connector/index';
 import { normalizeReference } from '../domain/reference';
-import { historyJql } from '../domain/jql';
+import { historyJql, searchablePlate } from '../domain/jql';
 import { resolveIssueKey, type ActionResult, type BaseActionPayload } from './common';
 
 export interface GetCarHistoryPayload extends BaseActionPayload {
@@ -75,7 +75,15 @@ export async function getCarHistoryAction(
     };
   }
 
-  const jql = historyJql(booking.plate, keyResult.issueKey);
+  const plate = searchablePlate(booking.plate);
+  if (!plate) {
+    return {
+      ok: false,
+      error: `Booking ${reference} has a plate Fleet Desk cannot search for.`,
+    };
+  }
+
+  const jql = historyJql(plate, keyResult.issueKey);
   let hits: JiraSearchHit[];
   try {
     hits = await ports.jira.searchIssues(jql, MAX_HISTORY_RESULTS);
