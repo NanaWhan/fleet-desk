@@ -1,6 +1,7 @@
 import type {
   ActionPorts,
   ConfluencePage,
+  HttpPort,
   JiraIssue,
   JiraSearchHit,
   RentalConnector,
@@ -15,6 +16,9 @@ export interface FakePortsOptions {
   onGetPage?: (pageId: string) => ConfluencePage | null | Promise<ConfluencePage | null>;
   rawSettings?: unknown;
   onSaveSettings?: (value: unknown) => void | Promise<void>;
+  token?: string;
+  onSaveToken?: (token: string) => void | Promise<void>;
+  http?: HttpPort;
   connectorOverride?: RentalConnector;
 }
 
@@ -23,10 +27,13 @@ export function createFakePorts(options: FakePortsOptions = {}): {
   postedComments: Array<{ issueKey: string; body: string }>;
   searchedJqls: string[];
   savedSettings: unknown[];
+  savedTokens: string[];
 } {
   const postedComments: Array<{ issueKey: string; body: string }> = [];
   const searchedJqls: string[] = [];
   const savedSettings: unknown[] = [];
+  const savedTokens: string[] = [];
+  let currentToken = options.token;
 
   const ports: ActionPorts = {
     jira: {
@@ -66,9 +73,20 @@ export function createFakePorts(options: FakePortsOptions = {}): {
           await options.onSaveSettings(value);
         }
       },
+      async getToken(): Promise<string | undefined> {
+        return currentToken;
+      },
+      async saveToken(token: string): Promise<void> {
+        savedTokens.push(token);
+        currentToken = token;
+        if (options.onSaveToken) {
+          await options.onSaveToken(token);
+        }
+      },
     },
+    ...(options.http ? { http: options.http } : {}),
     ...(options.connectorOverride ? { connectorOverride: options.connectorOverride } : {}),
   };
 
-  return { ports, postedComments, searchedJqls, savedSettings };
+  return { ports, postedComments, searchedJqls, savedSettings, savedTokens };
 }

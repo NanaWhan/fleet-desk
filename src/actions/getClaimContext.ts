@@ -1,4 +1,4 @@
-import type { ActionPorts, Booking, JiraIssue } from '../platform';
+import { RentalConnectorError, type ActionPorts, type Booking, type JiraIssue } from '../platform';
 import { loadSettings } from '../settings';
 import { resolveConnector } from '../connector/index';
 import { extractReference, normalizeReference } from '../domain/reference';
@@ -67,7 +67,7 @@ export async function getClaimContextAction(
   }
 
   const settings = await loadSettings(ports.settings);
-  const connectorResult = resolveConnector(settings, ports.connectorOverride);
+  const connectorResult = await resolveConnector(settings, ports, ports.connectorOverride);
   if (!connectorResult.ok) {
     return connectorResult;
   }
@@ -75,7 +75,10 @@ export async function getClaimContextAction(
   let booking: Booking | null;
   try {
     booking = await connectorResult.connector.getBooking(reference);
-  } catch {
+  } catch (err) {
+    if (err instanceof RentalConnectorError) {
+      return { ok: false, error: err.message };
+    }
     return {
       ok: false,
       error: `The rental system could not be reached when looking up booking ${reference}.`,

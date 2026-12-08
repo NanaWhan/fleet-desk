@@ -22,16 +22,29 @@ function formatBookingLines(booking: Booking | null): string[] {
     return ['Booking details unavailable.'];
   }
   const src = `(${booking.source})`;
+  const vehicle = booking.car
+    ? `${booking.car.year} ${booking.car.make} ${booking.car.model}`
+    : 'not recorded';
+  const plate = booking.plate ?? 'not recorded';
+  const pickup = booking.pickup ?? 'not recorded';
+  const amount =
+    booking.amount !== null
+      ? `${booking.currency} ${booking.amount} (${booking.paymentStatus}) ${src}`
+      : `not recorded ${src}`;
+  const deposit =
+    booking.depositHeld !== null
+      ? `${booking.currency} ${booking.depositHeld} ${src}`
+      : `none recorded ${src}`;
   return [
     `* Reference: ${booking.reference} ${src}`,
     `* Status: ${booking.status} ${src}`,
-    `* Vehicle: ${booking.car.year} ${booking.car.make} ${booking.car.model} ${src}`,
-    `* Plate: ${booking.plate} ${src}`,
+    `* Vehicle: ${vehicle} ${src}`,
+    `* Plate: ${plate} ${src}`,
     `* Renter: ${booking.renterName} ${src}`,
     `* Rental period: ${booking.start} to ${booking.end} ${src}`,
-    `* Pickup: ${booking.pickup} ${src}`,
-    `* Amount: ${booking.currency} ${booking.amount} (${booking.paymentStatus}) ${src}`,
-    `* Deposit held: ${booking.currency} ${booking.depositHeld} ${src}`,
+    `* Pickup: ${pickup} ${src}`,
+    `* Amount: ${amount}`,
+    `* Deposit held: ${deposit}`,
   ];
 }
 

@@ -12,7 +12,8 @@ describe('createDemoConnector', () => {
       expect(booking).not.toBeNull();
       expect(booking?.source).toBe('demo data');
       expect(booking?.currency).toBe('USD');
-      plates.add(booking!.plate);
+      expect(booking?.plate).not.toBeNull();
+      plates.add(booking!.plate!);
     }
 
     expect(plates.size).toBe(4);

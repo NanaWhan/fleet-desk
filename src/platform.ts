@@ -1,4 +1,4 @@
-import api, { route } from '@forge/api';
+import api, { fetch, route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 
 export interface JiraIssue {
@@ -29,17 +29,32 @@ export interface BookingCar {
 export interface Booking {
   reference: string;
   status: string;
-  plate: string;
-  car: BookingCar;
+  plate: string | null;
+  car: BookingCar | null;
   renterName: string;
   start: string;
   end: string;
-  pickup: string;
-  amount: number;
+  pickup: string | null;
+  amount: number | null;
   currency: string;
   paymentStatus: string;
-  depositHeld: number;
+  depositHeld: number | null;
   source: string;
+}
+
+export class RentalConnectorError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RentalConnectorError';
+  }
+}
+
+export interface HttpPort {
+  getJson(
+    url: string,
+    headers: Record<string, string>,
+    timeoutMs: number,
+  ): Promise<{ status: number; body: unknown }>;
 }
 
 export interface JiraPort {
@@ -55,6 +70,8 @@ export interface ConfluencePort {
 export interface SettingsPort {
   getRawSettings(): Promise<unknown>;
   saveRawSettings(value: unknown): Promise<void>;
+  getToken(): Promise<string | undefined>;
+  saveToken(token: string): Promise<void>;
 }
 
 export interface RentalConnector {
@@ -65,6 +82,7 @@ export interface ActionPorts {
   jira: JiraPort;
   confluence: ConfluencePort;
   settings: SettingsPort;
+  http?: HttpPort;
   connectorOverride?: RentalConnector;
 }
 
@@ -234,6 +252,48 @@ export function createForgeSettingsPort(): SettingsPort {
     },
     async saveRawSettings(value: unknown): Promise<void> {
       await kvs.set('settings', value);
+    },
+    async getToken(): Promise<string | undefined> {
+      const value = await kvs.getSecret('rentUrRideToken');
+      return typeof value === 'string' ? value : undefined;
+    },
+    async saveToken(token: string): Promise<void> {
+      await kvs.setSecret('rentUrRideToken', token);
+    },
+  };
+}
+
+export function createForgeHttpPort(): HttpPort {
+  return {
+    async getJson(
+      url: string,
+      headers: Record<string, string>,
+      timeoutMs: number,
+    ): Promise<{ status: number; body: unknown }> {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const response = await Promise.race([
+          fetch(url, { method: 'GET', headers }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('Request timed out')), timeoutMs);
+          }),
+        ]);
+        let body: unknown = null;
+        try {
+          body = await response.json();
+        } catch {
+          body = null;
+        }
+        return { status: response.status, body };
+      } catch {
+        throw new RentalConnectorError(
+          'Could not reach the rental system. Try again in a minute.',
+        );
+      } finally {
+        if (timer !== undefined) {
+          clearTimeout(timer);
+        }
+      }
     },
   };
 }

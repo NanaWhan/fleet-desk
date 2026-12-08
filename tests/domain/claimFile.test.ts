@@ -126,4 +126,35 @@ describe('buildClaimFile', () => {
     expect(text).toContain('* Reference: BK-FF21 (demo data)');
     expect(text).toContain('* Deposit held: USD 300 (demo data)');
   });
+
+  it('renders null pickup, deposit, amount, plate, and car safely', () => {
+    const text = buildClaimFile({
+      issue: ISSUE,
+      booking: {
+        reference: 'BK-79B1',
+        status: 'confirmed',
+        plate: null,
+        car: null,
+        renterName: 'Nana Wan',
+        start: '2026-12-09T00:00:00Z',
+        end: '2026-12-12T00:00:00Z',
+        pickup: null,
+        amount: null,
+        currency: 'GHS',
+        paymentStatus: 'unpaid',
+        depositHeld: null,
+        source: 'RentUrRide',
+      },
+      history: [],
+      policyClauses: [],
+      missingItems: [],
+      draftReply: 'Hello Nana, we are reviewing your claim.',
+    });
+
+    expect(text).toContain('* Vehicle: not recorded (RentUrRide)');
+    expect(text).toContain('* Plate: not recorded (RentUrRide)');
+    expect(text).toContain('* Pickup: not recorded (RentUrRide)');
+    expect(text).toContain('* Amount: not recorded (RentUrRide)');
+    expect(text).toContain('* Deposit held: none recorded (RentUrRide)');
+  });
 });

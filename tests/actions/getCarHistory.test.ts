@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RentalConnectorError } from '../../src/platform';
 import { getCarHistoryAction } from '../../src/actions/getCarHistory';
 import { createFakePorts } from './fakes';
 
@@ -84,5 +85,60 @@ describe('getCarHistoryAction', () => {
       ports,
     );
     expect(bad.ok).toBe(false);
+  });
+
+  it('returns error and does not call Jira search when booking plate is null', async () => {
+    const { ports, searchedJqls } = createFakePorts({
+      connectorOverride: {
+        async getBooking() {
+          return {
+            reference: 'BK-79B1',
+            status: 'confirmed',
+            plate: null,
+            car: null,
+            renterName: 'Nana Wan',
+            start: '2026-12-09T00:00:00Z',
+            end: '2026-12-12T00:00:00Z',
+            pickup: null,
+            amount: 2700,
+            currency: 'GHS',
+            paymentStatus: 'paid',
+            depositHeld: null,
+            source: 'RentUrRide',
+          };
+        },
+      },
+    });
+
+    const result = await getCarHistoryAction(
+      { context: { jira: { issueKey: 'CLM-24' } }, reference: 'BK-79B1' },
+      ports,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'Booking BK-79B1 has no car linked, so car history cannot be searched.',
+    });
+    expect(searchedJqls).toHaveLength(0);
+  });
+
+  it('surfaces RentalConnectorError message directly', async () => {
+    const { ports } = createFakePorts({
+      connectorOverride: {
+        async getBooking() {
+          throw new RentalConnectorError('The rental system returned an error (HTTP 503). Try again later.');
+        },
+      },
+    });
+
+    const result = await getCarHistoryAction(
+      { context: { jira: { issueKey: 'CLM-25' } }, reference: 'BK-79B1' },
+      ports,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'The rental system returned an error (HTTP 503). Try again later.',
+    });
   });
 });

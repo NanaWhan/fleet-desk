@@ -3,12 +3,14 @@ import { HttpStatusError } from '../../src/platform';
 import { getSettings, saveSettings } from '../../src/resolvers/settings';
 import { createFakePorts } from '../actions/fakes';
 
+const SENTINEL_TOKEN = 'SENTINELTOKEN12345';
+
 describe('settings resolver', () => {
   describe('getSettings', () => {
     it('returns default demo settings when nothing is stored', async () => {
       const { ports } = createFakePorts({ rawSettings: undefined });
       const result = await getSettings(ports);
-      expect(result).toEqual({ settings: { connector: 'demo' }, isDefault: true });
+      expect(result).toEqual({ settings: { connector: 'demo' }, isDefault: true, hasToken: false });
     });
 
     it('returns default demo settings when stored value is invalid', async () => {
@@ -16,7 +18,7 @@ describe('settings resolver', () => {
         rawSettings: { connector: 'invalid', policyPageId: 123 },
       });
       const result = await getSettings(ports);
-      expect(result).toEqual({ settings: { connector: 'demo' }, isDefault: true });
+      expect(result).toEqual({ settings: { connector: 'demo' }, isDefault: true, hasToken: false });
     });
 
     it('returns stored settings when valid', async () => {
@@ -27,7 +29,23 @@ describe('settings resolver', () => {
       expect(result).toEqual({
         settings: { connector: 'demo', policyPageId: '123456' },
         isDefault: false,
+        hasToken: false,
       });
+    });
+
+    it('returns hasToken true when a token is stored and never returns the token', async () => {
+      const { ports } = createFakePorts({
+        rawSettings: { connector: 'rentUrRide' },
+        token: SENTINEL_TOKEN,
+      });
+      const result = await getSettings(ports);
+      expect(result).toEqual({
+        settings: { connector: 'rentUrRide' },
+        isDefault: false,
+        hasToken: true,
+      });
+      expect('token' in result).toBe(false);
+      expect(JSON.stringify(result)).not.toContain(SENTINEL_TOKEN);
     });
   });
 
@@ -49,6 +67,7 @@ describe('settings resolver', () => {
       expect(result).toEqual({
         ok: true,
         settings: { connector: 'demo', policyPageId: '987654' },
+        hasToken: false,
         pageTitle: 'Fleet Rental Policy',
       });
       expect(savedSettings).toEqual([{ connector: 'demo', policyPageId: '987654' }]);
@@ -66,9 +85,72 @@ describe('settings resolver', () => {
       expect(result).toEqual({
         ok: true,
         settings: { connector: 'demo' },
+        hasToken: false,
       });
       expect(getPageCalled).toBe(false);
       expect(savedSettings).toEqual([{ connector: 'demo' }]);
+    });
+
+    it('saves a new valid token via saveToken and never returns it', async () => {
+      const { ports, savedSettings, savedTokens } = createFakePorts();
+      const result = await saveSettings(
+        { connector: 'rentUrRide', token: `  ${SENTINEL_TOKEN}  ` },
+        ports,
+      );
+      expect(result).toEqual({
+        ok: true,
+        settings: { connector: 'rentUrRide' },
+        hasToken: true,
+      });
+      expect(savedTokens).toEqual([SENTINEL_TOKEN]);
+      expect(savedSettings).toEqual([{ connector: 'rentUrRide' }]);
+      expect(JSON.stringify(result)).not.toContain(SENTINEL_TOKEN);
+    });
+
+    it('keeps the existing stored token when token input is blank', async () => {
+      const { ports, savedSettings, savedTokens } = createFakePorts({
+        token: SENTINEL_TOKEN,
+      });
+      const result = await saveSettings({ connector: 'rentUrRide', token: '   ' }, ports);
+      expect(result).toEqual({
+        ok: true,
+        settings: { connector: 'rentUrRide' },
+        hasToken: true,
+      });
+      expect(savedTokens).toHaveLength(0);
+      expect(savedSettings).toEqual([{ connector: 'rentUrRide' }]);
+      expect(await ports.settings.getToken()).toBe(SENTINEL_TOKEN);
+      expect(JSON.stringify(result)).not.toContain(SENTINEL_TOKEN);
+    });
+
+    it('rejects invalid token characters or length > 200 and saves nothing', async () => {
+      const { ports, savedSettings, savedTokens } = createFakePorts();
+
+      const badChars = await saveSettings({ connector: 'demo', token: 'bad-token!' }, ports);
+      expect(badChars).toEqual({
+        ok: false,
+        error: 'Token must be letters and digits only, up to 200 characters.',
+      });
+
+      const tooLong = await saveSettings({ connector: 'demo', token: 'a'.repeat(201) }, ports);
+      expect(tooLong).toEqual({
+        ok: false,
+        error: 'Token must be letters and digits only, up to 200 characters.',
+      });
+
+      expect(savedTokens).toHaveLength(0);
+      expect(savedSettings).toHaveLength(0);
+    });
+
+    it('rejects rentUrRide connector when no token is stored or provided and saves nothing', async () => {
+      const { ports, savedSettings, savedTokens } = createFakePorts();
+      const result = await saveSettings({ connector: 'rentUrRide' }, ports);
+      expect(result).toEqual({
+        ok: false,
+        error: 'Enter the RentUrRide token to use the RentUrRide connector.',
+      });
+      expect(savedTokens).toHaveLength(0);
+      expect(savedSettings).toHaveLength(0);
     });
 
     it('rejects non-digit policyPageId and saves nothing', async () => {
@@ -95,13 +177,17 @@ describe('settings resolver', () => {
     });
 
     it('returns specific error when Confluence page is 404 and saves nothing', async () => {
-      const { ports, savedSettings } = createFakePorts({ pages: {} });
-      const result = await saveSettings({ connector: 'demo', policyPageId: '404040' }, ports);
+      const { ports, savedSettings, savedTokens } = createFakePorts({ pages: {} });
+      const result = await saveSettings(
+        { connector: 'rentUrRide', policyPageId: '404040', token: SENTINEL_TOKEN },
+        ports,
+      );
       expect(result).toEqual({
         ok: false,
         error: 'Page 404040 was not found in Confluence.',
       });
       expect(savedSettings).toHaveLength(0);
+      expect(savedTokens).toHaveLength(0);
     });
 
     it('returns specific error when Confluence returns 500 and saves nothing', async () => {
