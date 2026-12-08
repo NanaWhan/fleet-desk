@@ -1,58 +1,127 @@
 # Fleet Desk
 
-Fleet Desk is an Atlassian Forge app with a Rovo agent for car rental operators using Jira Service Management (JSM).
+License: MIT (see [LICENSE](LICENSE)). Built for Atlassian Codegeist 2026.
 
-## What it does
+Fleet Desk is a Rovo agent and Forge app for car rental companies that handle damage claims and charge disputes in Jira Service Management (JSM). It pulls the booking from the rental system, finds earlier claims on the same car, reads the company's own policy from Confluence, and saves a claim file as an internal note with a draft reply. Staff make every decision.
 
-When a damage claim or charge dispute arrives as a JSM request, Fleet Desk gathers:
-- Booking details from the configured rental connector (currently a Ghana demo connector with 6 bookings across 4 vehicles).
-- Past JSM requests mentioning the same vehicle plate.
-- Matching policy clauses from the operator's Confluence policy page.
+## The problem
 
-It then saves a structured claim file as an internal (non-public) JSM comment, including a plain-English draft reply marked for staff to edit before sending. Staff make every decision; the agent never approves, refuses, refunds, or charges anything.
+When a renter disputes a charge ("that scratch was already there"), an agent has to open the booking system, search old tickets for the same car, find the right paragraph in the policy, and then write a careful reply. Each claim means four tools and a lot of copying, and evidence that was never recorded is easy to miss.
+
+Fleet Desk does the gathering in one step and writes it where staff already work: on the JSM request.
 
 ## Who it is for
 
-Car rental operations staff who handle customer claims, damage reports, and billing disputes in Jira Service Management.
+Operations and support staff at car rental companies, from a small fleet in Accra to a multi-branch operator, who run customer claims through Jira Service Management.
+
+## What it does
+
+On a JSM request that mentions a booking reference (for example `BK-FF21`):
+
+1. **Issue panel:** shows the booking at a glance: car, plate, renter, rental period, amount and payment status, deposit. Every fact is tagged with its source.
+2. **Ask Fleet Desk:** opens the Fleet Desk Rovo agent, which runs four actions:
+
+| Action | Verb | What it does |
+| --- | --- | --- |
+| `get-claim-context` | GET | Reads the request, finds the `BK-XXXX` reference, fetches the booking from the connector |
+| `get-car-history` | GET | Searches up to 10 earlier requests that mention the same plate |
+| `get-policy` | GET | Reads the policy page and returns the clauses for the claim type (damage, late-return, fuel, cleaning, charge-dispute, other) |
+| `save-claim-file` | CREATE | Re-fetches everything, builds the claim file and posts it as an internal note, after the user confirms in Rovo |
+
+The claim file lists booking facts, past claims on the car, the matching policy clauses, a **Missing items** list (for example "No deposit is recorded for booking BK-79B1") and a polite draft reply marked for staff to edit.
+
+What it never does: approve, refuse, refund or charge. It never states a fact that did not come from an action, and it never posts anything public.
+
+3. **MCP tools:** the same four actions are exposed through a `rovo:mcp` module, so other agents can use them.
 
 ## Requirements
 
 - Jira Service Management on Atlassian Cloud, with Confluence for the policy page.
-- **Rovo must be available on the site.** The claim file is built by the Fleet Desk Rovo agent. The issue panel works without Rovo, but **Ask Fleet Desk** cannot open the agent and shows a message instead.
-- A new trial site may not have Rovo agents yet (no **Ask Rovo** button in the top bar). If so, use a Forge developer site, which comes with Jira, Confluence, JSM and Rovo: `forge site provision`.
+- **Rovo agents must be available on the site.** The issue panel works without Rovo, but Ask Fleet Desk needs it. If the site has no **Ask Rovo** button in the top bar, Rovo agents are not available there yet. We saw this on a brand new trial site. A Forge developer site comes with Jira, Confluence, JSM and Rovo: `forge site provision`.
 
-## Actions
+## Try it (judges)
 
-| Action key | Verb | Purpose |
+1. **Install** Fleet Desk with the install link in the Devpost submission. Install it on Jira and Confluence.
+2. **Settings:** go to Jira settings > Apps > Fleet Desk. Keep **Demo data** selected and click **Save**. No token is needed for demo data.
+3. **Policy page (optional, recommended):** create a Confluence page from [docs/sample-policy.md](docs/sample-policy.md), copy the number from its URL into **Confluence policy page ID**, and save. Without it, the claim file lists the policy as missing.
+4. **Create a request** in a JSM service space, for example:
+   - Summary: `Bumper scratch after return BK-FF21`
+   - Description: `Renter returned GR 4821-24 with a bumper scratch. Booking BK-FF21. Photos taken at return.`
+5. **Open the request.** The Fleet Desk panel shows the BK-FF21 booking, tagged `demo data`.
+6. **Click Ask Fleet Desk.** Rovo opens with "Build a claim file for this request". Approve **Save claim file** when Rovo asks.
+7. **Check the Activity tab:** a new internal note from Fleet Desk with the claim file and draft reply.
+
+For past claims to show, create a second request about the same plate (`GR 4821-24`) with booking `BK-A3C9` first.
+
+Demo bookings:
+
+| Reference | Plate | Renter |
 | --- | --- | --- |
-| `get-claim-context` | `GET` | Reads the current JSM request, resolves the `BK-XXXX` booking reference, and fetches the booking from the connector. |
-| `get-car-history` | `GET` | Looks up the booking plate and searches up to 10 other JSM requests mentioning that plate (excluding the current request). |
-| `get-policy` | `GET` | Reads the configured Confluence policy page and returns up to 5 sections matching the `claimType`. |
-| `save-claim-file` | `CREATE` | Re-fetches booking facts, car history, and policy clauses directly from the ports, formats the claim file, and posts it as an internal JSM comment. |
+| BK-FF21 | GR 4821-24 | Kwame Mensah |
+| BK-A3C9 | GR 4821-24 | Ama Boateng |
+| BK-7D40 | GT 9104-23 | Kofi Asante |
+| BK-B18E | GT 9104-23 | Efua Osei |
+| BK-5E02 | GW 3318-24 | Yaw Owusu |
+| BK-9C6A | GE 7742-22 | Abena Adjei |
 
-## Settings
+## Live connector: RentUrRide
 
-Jira admins can open **Apps > Fleet Desk** to choose the rental connector (`Demo data` or `RentUrRide`, with `Demo data` as the default), enter the RentUrRide token, and set the Confluence policy page ID. The RentUrRide token is stored as a Forge secret (`kvs.setSecret`) and is never returned to the frontend. Saving a policy page ID verifies that the page exists in Confluence before storing settings in Forge app storage.
+Demo data is the default. Fleet Desk can also read real bookings from RentUrRide, a car rental platform in Ghana built by the same author. With the **RentUrRide** connector and a token, Fleet Desk calls:
 
-## RentUrRide connector
+```
+GET https://renturride-backend.fly.dev/api/fleetdesk/bookings/{reference}
+X-FleetDesk-Token: <token>
+```
 
-When configured with the `RentUrRide` connector and a valid token, Fleet Desk calls `GET https://renturride-backend.fly.dev/api/fleetdesk/bookings/{reference}` with the `X-FleetDesk-Token` header. It returns booking reference, status, vehicle details (plate, make, model, year), renter name, rental period, pickup location, amount, currency, payment status, and deposit held. Renter contact details (phone number, email, address) are never fetched.
+The endpoint only returns bookings for one configured rental company and never returns renter phone, email or address. The token is stored as a Forge secret and never sent back to the browser. Fields the rental system does not record (pickup location, deposit) show as "not recorded" instead of being guessed.
 
-## Issue panel
+## Architecture
 
-Every JSM request shows a **Fleet Desk** panel with the booking reference, vehicle, renter, rental period, amount, payment status, and deposit (tagged `demo data` when using the demo connector), plus an **Ask Fleet Desk** button that opens the Rovo agent with a prompt to build a claim file. If Rovo is off or the agent cannot open on the site, the panel says so instead of doing nothing.
+```
+JSM request
+  |
+  +-- Issue panel (UI Kit) --> panel resolver --> connector --> booking
+  |       |
+  |       +-- Ask Fleet Desk --> Rovo chat
+  |
+Rovo agent "Fleet Desk"  (also exposed as MCP tools)
+  |
+  +-- get-claim-context --> Jira API + connector (demo data | RentUrRide API)
+  +-- get-car-history   --> Jira search (plate phrase, up to 10)
+  +-- get-policy        --> Confluence page --> clauses by heading
+  +-- save-claim-file   --> internal JSM comment (wiki markup)
+```
 
-## How to run tests
+- `src/actions`: the four Rovo actions. Each validates its input and returns a specific error.
+- `src/domain`: pure logic with no Forge calls: reference parsing, JQL, policy clause matching, claim file formatting, dates.
+- `src/connector`: `demo` and `rentUrRide` connectors behind one interface.
+- `src/platform.ts`: thin ports around Forge APIs (Jira, Confluence, storage, fetch), so the logic is tested without Forge.
+- `src/frontend`: the issue panel and the admin settings page (UI Kit).
+
+Forge permissions: `read:jira-work`, `read:servicedesk-request`, `write:servicedesk-request`, `read:page:confluence`, `storage:app`, and outbound fetch to `renturride-backend.fly.dev` only.
+
+Because of that one outbound call, Fleet Desk is not eligible for the Runs on Atlassian program. With demo data selected, no data leaves Atlassian.
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md).
+
+## Development
+
+Node 24 and the Forge CLI.
 
 ```bash
 npm install
 npm test
 npm run typecheck
+forge lint
+forge deploy -e development
+forge install --site <your-site>.atlassian.net --product jira -e development
 ```
 
-## How to deploy
+Tests cover every action's success path and each error branch, the connectors, the claim file format and the settings page. Run `npm test` to see the current count.
 
-Claude or Cherish run `forge deploy` and `forge install` from this repo (Cursor does not run `forge` commands).
+Conventions: TypeScript strict, Conventional Commits (`type(scope): summary`), domain logic kept pure and tested.
 
 ## License
 
