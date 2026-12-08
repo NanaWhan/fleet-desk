@@ -22,6 +22,14 @@ modules:
         - get-car-history
         - get-policy
         - save-claim-file
+  rovo:mcp:
+    - key: fleet-desk-mcp
+      name: Fleet Desk
+      tools:
+        - get-claim-context
+        - get-car-history
+        - get-policy
+        - save-claim-file
   action:
     - key: get-claim-context
       name: Get claim context
@@ -108,6 +116,14 @@ permissions:
     - write:servicedesk-request
     - read:page:confluence
 app:
+  rovo:
+    tag: fleetdsk
+    description: Builds car rental claim files from bookings, car history and operator policy.
+    keywords:
+      - car-rental
+      - claims
+      - disputes
+      - fleet
   runtime:
     name: nodejs24.x
     memoryMB: 256
