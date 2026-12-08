@@ -1,0 +1,115 @@
+modules:
+  rovo:agent:
+    - key: fleet-desk
+      name: Fleet Desk
+      description: Gathers booking evidence, car claim history and operator policy clauses for car rental claims in Jira Service Management.
+      prompt: >
+        You are Fleet Desk, an assistant for car rental operations staff working on claims and disputes in Jira Service Management.
+
+        Your job is to gather evidence from the rental system, past Jira requests on the same vehicle, and the operator's own policy page, then save a structured claim file as an internal note so staff can review it. Staff make every decision.
+
+        Rules:
+        - Call the actions in order: get-claim-context, get-car-history, get-policy, then save-claim-file.
+        - Never state a fact that did not come from an action result.
+        - Never approve, refuse, refund, or charge anything.
+        - If any piece of information is missing or an action returns an error, state clearly what is missing.
+        - Write the draft reply in plain, polite English that staff will edit before sending to the renter.
+      conversationStarters:
+        - Build a claim file for this request
+        - What does our policy say about this claim?
+      actions:
+        - get-claim-context
+        - get-car-history
+        - get-policy
+        - save-claim-file
+  action:
+    - key: get-claim-context
+      name: Get claim context
+      function: get-claim-context-fn
+      actionVerb: GET
+      description: Fetch the current JSM request details and the linked rental booking.
+      inputs:
+        reference:
+          title: Booking reference
+          type: string
+          required: false
+          description: Optional booking reference (for example BK-FF21). If omitted, it is extracted from the request text.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Optional Jira issue key used only when no issue is present in context.
+    - key: get-car-history
+      name: Get car history
+      function: get-car-history-fn
+      actionVerb: GET
+      description: Find up to 10 past JSM requests mentioning the same vehicle plate as the booking.
+      inputs:
+        reference:
+          title: Booking reference
+          type: string
+          required: true
+          description: Booking reference (for example BK-FF21).
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Optional Jira issue key used only when no issue is present in context.
+    - key: get-policy
+      name: Get policy clauses
+      function: get-policy-fn
+      actionVerb: GET
+      description: Read matching policy clauses from the operator's Confluence policy page for a claim type.
+      inputs:
+        claimType:
+          title: Claim type
+          type: string
+          required: true
+          description: One of damage, late-return, fuel, cleaning, charge-dispute, or other.
+    - key: save-claim-file
+      name: Save claim file
+      function: save-claim-file-fn
+      actionVerb: CREATE
+      description: Re-fetch booking facts, car history, and policy clauses, build the claim file, and post it as an internal note on the JSM request.
+      inputs:
+        claimType:
+          title: Claim type
+          type: string
+          required: true
+          description: One of damage, late-return, fuel, cleaning, charge-dispute, or other.
+        draftReply:
+          title: Draft reply
+          type: string
+          required: true
+          description: Plain, polite English draft reply for staff to edit before sending (max 2000 characters).
+        reference:
+          title: Booking reference
+          type: string
+          required: false
+          description: Optional booking reference (for example BK-FF21). If omitted, it is extracted from the request text.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Optional Jira issue key used only when no issue is present in context.
+  function:
+    - key: get-claim-context-fn
+      handler: index.getClaimContext
+    - key: get-car-history-fn
+      handler: index.getCarHistory
+    - key: get-policy-fn
+      handler: index.getPolicy
+    - key: save-claim-file-fn
+      handler: index.saveClaimFile
+permissions:
+  scopes:
+    - read:jira-work
+    - read:servicedesk-request
+    - write:servicedesk-request
+    - read:page:confluence
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/2b3236ad-e073-442f-bb2f-2b6be5a4a4f6
