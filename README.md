@@ -32,7 +32,7 @@ The claim file lists booking facts, past claims on the car, the matching policy 
 
 What it never does: approve, refuse, refund or charge. It never states a fact that did not come from an action, and it never posts anything public.
 
-3. **MCP tools:** the same four actions are exposed through a `rovo:mcp` module, so other agents can use them.
+3. **MCP tools:** the same four actions are exposed through a `rovo:mcp` module, so Rovo agents and outside MCP clients can use them. See [Use Fleet Desk from an MCP client](#use-fleet-desk-from-an-mcp-client).
 
 ## Requirements
 
@@ -63,6 +63,24 @@ Demo bookings:
 | BK-B18E | GT 9104-23 | Efua Osei |
 | BK-5E02 | GW 3318-24 | Yaw Owusu |
 | BK-9C6A | GE 7742-22 | Abena Adjei |
+
+## Use Fleet Desk from an MCP client
+
+Tested with Claude Code on 2026-12-08.
+
+1. **Turn on tools (site admin):** admin.atlassian.com > Apps > Sites > your site > Connected apps > Fleet Desk > View app details > Tools > **Enable tools**. Fleet Desk is installed once for Jira and once for Confluence; turn it on for both.
+2. **Add the server** to your MCP client. For Claude Code:
+
+   ```bash
+   claude mcp add --transport http fleet-desk https://mcp.atlassian.com/forge/2b3236ad-e073-442f-bb2f-2b6be5a4a4f6
+   ```
+
+3. **Sign in:** run `/mcp` in Claude Code, pick `fleet-desk`, and approve access for your site with your Atlassian account.
+4. **Ask:** `Use fleet-desk to get the claim context for CLM-1` (any request that mentions a demo booking). The client calls `get-claim-context` and gets back the request and the booking.
+
+Tools run with the signed-in user's own Jira permissions.
+
+Known limit: MCP calls currently read bookings with the **Demo data** connector, even when the Jira settings use RentUrRide. Use a request with a demo booking reference when trying it.
 
 ## Live connector: RentUrRide
 
